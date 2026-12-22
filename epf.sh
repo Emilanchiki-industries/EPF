@@ -1615,7 +1615,8 @@ raw_string_prepend_space_if() {
 # Return: can be ignored
 # [public member]
 raw_string_append_new_line() {
-    raw_string_append "$(printf '\n')"
+    raw_string_append '
+'
 }
 
 # Prepend a new line to a piped in string
@@ -1624,7 +1625,8 @@ raw_string_append_new_line() {
 # Return: can be ignored
 # [public member]
 raw_string_prepend_new_line() {
-    raw_string_prepend "$(printf '\n')"
+    raw_string_prepend '
+'
 }
 
 # Append a new line to a piped in string if an input matches condition specified by a function
@@ -2613,7 +2615,8 @@ to_value() {
 
 
 
-for item in $(seq 1 10); do
-    var="$(new_boolean_value true)"
-    print "$var" | structured_value_raw
-done
+print true |
+    raw_string_prepend_if is_raw_boolean_value 'boolean: ' |
+    raw_string_prepend_if is_raw_integer_value 'integer: ' |
+    raw_string_prepend_if is_raw_float_value 'float: ' |
+    raw_string_append_new_line
