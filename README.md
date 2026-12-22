@@ -12,3 +12,72 @@ It's not a new language which should be used instead of shell. It's an addition 
 - **planned**: type safe primitives like integers and lists where assigned value is checked and therefore type safety is guaranteed
 - **planned**: Liquid for Jekyll generation from pipelines written
 - and much more
+
+## Principles
+
+This section will explain some of library principles we consider essential and may expand as time goes on:
+
+### Fail-fast by design
+
+If any of input parameters is invalid to process any operation corresponding function fails:
+
+```sh
+print Emily | raw_string_slice A 2
+```
+
+Here `raw_string_slice` will fail with:
+
+```text
+raw_string_slice call error: argument from which is A should be a raw integer value
+```
+
+as the first `from` parameter should be a raw integer (just a simple string containing just integer).
+
+> As a sidenote parameters which must always be correctly given to a function are not marked with `[no-error-throw]`, any other do.
+
+### Pipelines are the way to go
+
+Instead of modifying input, assigning it to a variable and then repeating this loop we built out API in a fluent-API style where instead of methods chains like in C# we chaing operations via pipelines:
+
+```sh
+print 1 | raw_string_prepend '[' | raw_string_append ']'
+```
+
+### Conditional pipelines as a basic primitive
+
+Instead of forcing user to write if-s manually we add functions which accept validations functions which check input and if and only if they succeed then we modify input according to the desired action otherwise not. In simple terms, we can ask our library prepend specific string just if an input is a raw integer:
+
+```sh
+print 1 | raw_string_prepend_if is_raw_integer_value 'integer: '
+```
+
+As `1` is a raw integer we get `integer: 1` in the result. At contrary if we change `1` to something like `Emily` we end up with unmodified version of the string.
+
+> `is_raw_integer` is a function which returns $success error code if a given raw string is an integer, otherwise it returns $invalid_argument code.
+
+### Clear documentation out of the box
+
+Documentation of our functions should not only explain what they do, but what input they accept, what types they are and whether they are validated or not.
+
+```sh
+# Prepend a raw string to a piped in one if an input matches condition specified by a function
+#
+# Signature: {[no-error-throw] input: RawString} | raw_string_prepend_if {function: RawString} {[no-error-throw] content: RawString} -> "{content}{input}": RawString
+# Return: can be ignored
+# [public member]
+raw_string_prepend_if() {
+```
+
+In the example above `raw_string_prepend_if` function accepts pipeline input noted as `{[no-error-throw] input: RawString}` meaning that it doesn't matter what it is and it's not checked, first function parameter which should be a raw string representing valid function identifier (not an external command), and a string referred to as `content` which is prepended just if `function` given the first argument returns true against `input`.
+
+> To workaround requirement regarding the first `function` argument in case you need to call an executable wrap it in your function.
+
+This leads us to the following code where we conditionally prepend a label to a string depending on the input value:
+
+```sh
+print true |
+    raw_string_prepend_if is_raw_boolean_value 'boolean: ' |
+    raw_string_prepend_if is_raw_integer_value 'integer: ' |
+    raw_string_prepend_if is_raw_float_value 'float: ' |
+    raw_string_append_new_line
+```
