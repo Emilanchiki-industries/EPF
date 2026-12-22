@@ -81,3 +81,12 @@ print true |
     raw_string_prepend_if is_raw_float_value 'float: ' |
     raw_string_append_new_line
 ```
+
+### One framework - one file
+
+Yes, we clearly understand that writting everything in one file makes it harder to edit but for now we follow this rule to make it easier for users to download our library: just point to it with `wget` and `curl` and get. Despite us doing it now we might change it in the future when it becomes unbearable to manage our code this way. In this situation we will likely split our framework into different parts like:
+
+- **epf.sh**: the core functionality dealing with raw string, integers and other things
+- **epf-typed.sh**: the typed part of framework where inputs are always validated before modifying existing values
+- **epf-color.sh**: color manipulation related part of framework where fluent API is designed on top of `epf-typed.sh` to permit easy color manipulations
+- and much more
