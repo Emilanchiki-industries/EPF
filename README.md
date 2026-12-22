@@ -2,9 +2,22 @@
 
 **E**milanchiki **P**osix **F**ramework - is a framework designed to simple and quicker write POSIX scripts while still having access to underlying lightweight shell syntax.
 
+> Name was originated from joining my one Emily and Lana (my girlfriend's name).
+
 ## What is it not?
 
 It's not a new language which should be used instead of shell. It's an addition on top of existing shell built-ins and external commands to make life easier.
+
+## Goals
+
+While modern shells like Nushell or PowerShell are type-safe and work with structured data POSIX shell is not. This it our attempt to fill this gap, despite other people already trying to do the same thing but from different perspectives. This framework should be all-in-one portable solution for the following things:
+
+- bold string manipulation support
+- type-safe data structures
+- file parsing (like INI ones, TlDr and Markdown ones)
+- and much more
+
+When it comes to work with shell user should have a tool which gives all of that at once without any "load this first, then that" in our opinion. We really appeciate other people trying to write shell libraries which intersect or might with our provided functionality. Shells should be accessible for everyone. At the same time we are not trying to replace any other tools existing already, we are motivated by a wish providing our own perspective on what ideal shell library should be. Try different solutions and compare, be open-minded!
 
 ## Roadmap
 
