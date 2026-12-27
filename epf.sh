@@ -37,67 +37,6 @@ readonly invalid_argument=4
 # [internal member, use wrapper functions to manipulate it]
 readonly __global__program="${0##*/}"
 
-# A configuration for coloring program help
-#
-# [internal member, use wrapper functions to manipulate it]
-readonly __help__configuration="$(command mktemp)"
-
-# User overrides of default configuration
-#
-# [internal member, use wrapper functions to manipulate it]
-readonly __help__user_overrides_configuration="$(command mktemp)"
-
-
-# A "# Header #" color
-#
-# [internal member, use wrapper functions to manipulate it]
-__help__configuration_header_color=green
-
-# A "**bold**" color
-#
-# [internal member, use wrapper functions to manipulate it]
-__help__configuration_bold_color=cyan
-
-# An "_italic_" color
-#
-# [internal member, use wrapper functions to manipulate it]
-__help__configuration_italic_color="$__help__configuration_bold_color"
-
-# An "--option" | "-o" color
-#
-# [internal member, use wrapper functions to manipulate it]
-__help__configuration_options_color="$__help__configuration_bold_color"
-
-# A "{placeholder}" color
-#
-# [internal member, use wrapper functions to manipulate it]
-__help__configuration_placeholders_color=yellow
-
-# Whether "# Header #" coloring is enabled
-#
-# [internal member, use wrapper functions to manipulate it]
-__help__configuration_header_enable=true
-
-# Whether "**bold**" coloring is enabled
-#
-# [internal member, use wrapper functions to manipulate it]
-__help__configuration_bold_enable=true
-
-# Whether "_italic_" coloring is enabled
-#
-# [internal member, use wrapper functions to manipulate it]
-__help__configuration_italic_enable=true
-
-# Whether "--option" | "-o" coloring is enabled
-#
-# [internal member, use wrapper functions to manipulate it]
-__help__configuration_options_enable=true
-
-# Whether "{placeholder}" coloring is enabled
-#
-# [internal member, use wrapper functions to manipulate it]
-__help__configuration_placeholders_enable=true
-
 # An error color for error messages of library functions
 #
 # [internal member, use wrapper functions to manipulate it]
