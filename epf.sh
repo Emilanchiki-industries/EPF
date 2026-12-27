@@ -37,6 +37,11 @@ readonly invalid_argument=4
 # [internal member, use wrapper functions to manipulate it]
 readonly __global__program="${0##*/}"
 
+# A generated record file
+#
+# [internal member, use wrapper functions to manipulate it]
+readonly __global_record_file="./__epf_generated_records.sh"
+
 # An error color for error messages of library functions
 #
 # [internal member, use wrapper functions to manipulate it]
@@ -91,14 +96,11 @@ is_safe() {
     return "$invalid_argument"
 }
 
-# REMOVE IT
-readonly __structured_value_separator="$(printf '\037')"
 
-# REMOVE IT
-readonly __list_separator="$(printf '\036')"
-
-# REMOVE IT
-readonly __pipeline_payload_separator="$(printf '\006')"
+# Specifies separator for raw data
+#
+# [internal member]
+readonly __raw_data_separator="$(printf '\036')"
 
 # Specifies beginning and ending of keywords used to store structured data
 #
@@ -2951,198 +2953,117 @@ raw_string_wrap_in_background_white() {
 }
 
 
-# Creates structured value record
+# Create a new untyped record with getters and setters in the format {record}_get_{field}
 #
-# Signature: __new_single_value {[no-error-throw] type} {[no-error-throw] validator} {[no-error-throw] value} -> {value}: Value<T>
-# , where:
-# - T: is {type}
-# Return: can be ignored
-# [internal member, do not call directly]
-__new_single_value() {
-    ____new_single_value__in_type="$1"
-    ____new_single_value__in_validator="$2"
-    ____new_single_value__in_value="$3"
-
-    printf "%s$__structured_value_separator%s$__structured_value_separator%s" "$____new_single_value__in_type" "$____new_single_value__in_validator" "$____new_single_value__in_value"
-}
-
-# Creates single boolean value
-#
-# Signature: new_boolean_value {value: RawString} -> {value}: Value<boolean>
+# Signature: raw_record_new {record: RawString} {field1: RawString} {initial_value1: RawString} ... -> RawString
 # Return: $success if arguments are valid or $invalid_argument otherwise
 # [public member]
-new_boolean_value() {
-    __new_boolean_value__in_value="$1"
+raw_record_new() {
+    __raw_record_new__in_record_name="$1"
 
-    require_raw_boolean_value new_boolean_value value "$__new_boolean_value__in_value" || return
-    __new_single_value boolean is_raw_boolean_value "$__new_boolean_value__in_value"
-}
-
-# Creates single integer value
-#
-# Signature: new_integer_value {value: RawString} -> {value}: Value<integer>
-# Return: $success if arguments are valid or $invalid_argument otherwise
-# [public member]
-new_integer_value() {
-    __new_integer_value__in_value="$1"
-
-    require_raw_integer_value new_integer_value value "$__new_integer_value__in_value" || return
-    __new_single_value integer is_raw_integer_value "$__new_integer_value__in_value"
-}
-
-# Creates single float value
-#
-# Signature: new_float_value {value: RawString} -> {value}: Value<float>
-# Return: $success if arguments are valid or $invalid_argument otherwise
-# [public member]
-new_float_value() {
-    __new_float_value__in_value="$1"
-
-    require_raw_float_value new_float_value value "$__new_float_value__in_value" || return
-    __new_single_value float is_raw_float_value "$__new_float_value__in_value"
-}
-
-# Creates single string value
-#
-# Signature: new_string_value {value: RawString} -> {value}: Value<string>
-# Return: $success if arguments are valid or $invalid_argument otherwise
-# [public member]
-new_string_value() {
-    __new_string_value__in_value="$1"
+    require_non_empty_value raw_record_new record "$__raw_record_new__in_record_name"
     
-    __new_single_value string true "$__new_string_value__in_value"
-}
-
-# Creates single any value
-#
-# Signature: new_any_value {value: RawString} -> {value}: Value<any>
-# Return: $success if arguments are valid or $invalid_argument otherwise
-# [public member]
-new_any_value() {
-    __new_any_value__in_value="$1"
-
-    __new_single_value any true "$__new_any_value__in_value"
-}
-
-
-# Check whether input value is a valid Value<T>
-#
-# Signature: {input: RawString} | is_structured_value_valid
-# Return: $success if is valid or $invalid_argument otherwise
-# [public member]
-is_structured_value_valid() {
-    __is_structured_value_valid__in="$(raw_string_input)"
-
-    [ "$(printf '%s' "$__is_structured_value_valid__in" | raw_string_field_count "$__structured_value_separator")" -ne 3 ] && return "$invalid_argument"
-
-    __is_structured_value_valid__type="$(printf '%s' "$__is_structured_value_valid__in" | raw_string_nth "$__structured_value_separator" 0)"
-    __is_structured_value_valid__validator="$(printf '%s' "$__is_structured_value_valid__in" | raw_string_nth "$__structured_value_separator" 1)"
-    __is_structured_value_valid__value="$(printf '%s' "$__is_structured_value_valid__in" | raw_string_nth "$__structured_value_separator" 2)"
-
-    is_basic_type_identifier "$__is_structured_value_valid__type" || return
-    is_function_identifier "$__is_structured_value_valid__validator" || return
-    "$__is_structured_value_valid__validator" "$__is_structured_value_valid__value"
-}
-
-
-# Throw an error if a value is not a structured one
-#
-# Signature: require_structured_value_valid {function: RawString} {argument: RawString} {value: RawString}
-# Return: $success if arguments are valid or $invalid_argument otherwise
-# [public member]
-require_structured_value_valid() {
-    __require_structured_value_valid__in_function="$1"
-    __require_structured_value_valid__in_argument="$2"
-    __require_structured_value_valid__in_value="$3"
-
-    require_non_empty_value require_structured_value_valid function "$__require_structured_value_valid__in_function" || return
-    require_non_empty_value require_structured_value_valid argument "$__require_structured_value_valid__in_argument" || return
-
-    [ "$(printf '%s' "$__require_structured_value_valid__in_value" | raw_string_field_count "$__structured_value_separator")" -ne 3 ] && {
-        error_message_format "$__require_structured_value_valid__in_function" 'structured single value should contain three fields: type, validator and raw'
+    [ "$((($# - 1) % 2))" -ne 0 ] && {
+        error_message_format raw_record_new 'amount of field-value parameters should be even'
         return "$invalid_argument"
     }
+    
+    shift
 
-    __require_structured_value_valid__type="$(printf '%s' "$__require_structured_value_valid__in_value" | raw_string_nth "$__structured_value_separator" 0)"
-    __require_structured_value_valid__validator="$(printf '%s' "$__require_structured_value_valid__in_value" | raw_string_nth "$__structured_value_separator" 1)"
-    __require_structured_value_valid__value="$(printf '%s' "$__require_structured_value_valid__in_value" | raw_string_nth "$__structured_value_separator" 2)"
+    __raw_record_new__current_field_index=0
+    __raw_record_new__amount_of_fields=$(($# / 2))
+    __raw_record_new__default_value=""
 
-    require_basic_type_identifier_value require_structured_value_valid type "$__require_structured_value_valid__type" || return
-    require_function_identifier_value require_structured_value_valid validator "$__require_structured_value_valid__validator" || return
-    "$__require_structured_value_valid__validator" "$__require_structured_value_valid__value" || {
-        error_message_format "$__require_structured_value_valid__in_function" "structured single value of Value<$__require_structured_value_valid__type> type should contain a valid value conforming $__require_structured_value_valid__validator function"
-        return "$invalid_argument"
+    {
+        #println '#!/usr/bin/env sh'
+        #println
+
+        while [ "$#" -gt 0 ]; do
+            __raw_record_new__field="$1"
+            __raw_record_new__value="$2"
+
+            require_non_empty_value raw_record_new field "$__raw_record_new__field"
+
+            __raw_record_new__get_function="${__raw_record_new__in_record_name}_get_$__raw_record_new__field"
+
+            println "# Gets $__raw_record_new__field of $__raw_record_new__in_record_name record
+#
+# Signature: {input: RawString} | $__raw_record_new__get_function -> RawString
+# Returns: \$success if arguments are valid or \$invalid_argument otherwise
+# [public member]
+$__raw_record_new__get_function() {
+    __${__raw_record_new__get_function}__in=\"\$(raw_string_input)\"
+
+    __${__raw_record_new__get_function}__field_count=\"\$(print \"\$__${__raw_record_new__get_function}__in\" | raw_string_field_count \"\$__raw_data_separator\")\"
+    [ \"\$__${__raw_record_new__get_function}__field_count\" -ne $__raw_record_new__amount_of_fields ] && {
+        error_message_format $__raw_record_new__get_function \"$__raw_record_new__in_record_name should have $__raw_record_new__amount_of_fields fields\"
+        return \"\$invalid_argument\"
     }
-    return "$success"
-}
+    
+    print \"\$__${__raw_record_new__get_function}__in\" | raw_string_nth \"\$__raw_data_separator\" $__raw_record_new__current_field_index
+}"
 
+            __raw_record_new__set_function="${__raw_record_new__in_record_name}_set_$__raw_record_new__field"
 
-# Get single structured value type
+            println
+            print "# Sets $__raw_record_new__field of $__raw_record_new__in_record_name record
 #
-# Signature: {input: Value<T>} | structured_value_type -> {structured-value}.type: RawString
-# , where:
-# - type: is T
-#
-# Return: $success if arguments are valid or $invalid_argument otherwise
+# Signature: {input: RawString} | $__raw_record_new__set_function {value: RawString} -> RawString
+# Returns: \$success if arguments are valid or \$invalid_argument otherwise
 # [public member]
-structured_value_type() {
-    __structured_value_type__in="$(raw_string_input)"
+$__raw_record_new__set_function() {
+    __${__raw_record_new__set_function}__in=\"\$(raw_string_input)\"
+    __${__raw_record_new__set_function}__in_value=\"\$1\"
 
-    require_structured_value_valid structured_value_type 'structured value' "$__structured_value_type__in" || return
-    printf '%s' "$__structured_value_type__in" | raw_string_nth "$__structured_value_separator" 0
-}
-
-# Get single structured value type
-#
-# Signature: {input: Value<T>} | structured_value_validator -> {structured-value}.validator: RawString
-# Return: $success if arguments are valid or $invalid_argument otherwise
-# [public member]
-structured_value_validator() {
-    __structured_value_validator__in="$(raw_string_input)"
-
-    require_structured_value_valid structured_value_type 'structured value' "$__structured_value_validator__in" || return
-    printf '%s' "$__structured_value_validator__in" | raw_string_nth "$__structured_value_separator" 1
-}
-
-# Get single structured value type
-#
-# Signature: {input: Value<T>} | structured_value_raw -> {structured-value}.raw: RawString
-# Return: $success if arguments are valid or $invalid_argument otherwise
-# [public member]
-structured_value_raw() {
-    __structured_value_raw__in="$(raw_string_input)"
-
-    require_structured_value_valid structured_value_type 'structured value' "$__structured_value_raw__in" || return
-    printf '%s' "$__structured_value_raw__in" | raw_string_nth "$__structured_value_separator" 2
-}
-
-# Modify value of a structured value
-#
-# Signature: {input: Value<T>} | to_value {value: T | Value<T>} -> {updated-structured-value}: Value<T>
-# Return: $success if arguments are valid or $invalid_argument otherwise
-# [public member]
-to_value() {
-    __to_value__in="$(raw_string_input)"
-    __to_value__new_value="$1"
-
-    require_structured_value_valid to_value input "$__to_value__in" || return
-
-    __to_value__source_type="$(printf '%s' "$__to_value__in" | structured_value_type)"
-    __to_value__souce_validator="$(printf '%s' "$__to_value__in" | structured_value_validator)"
-
-    "$__to_value__souce_validator" "$__to_value__new_value" && {
-        __new_single_value "$__to_value__source_type" "$__to_value__souce_validator" "$__to_value__new_value"
-        return "$success"
+    __${__raw_record_new__set_function}__field_count=\"\$(print \"\$__${__raw_record_new__set_function}__in\" | raw_string_field_count \"\$__raw_data_separator\")\"
+    [ \"\$__${__raw_record_new__set_function}__field_count\" -ne $__raw_record_new__amount_of_fields ] && {
+        error_message_format $__raw_record_new__set_function \"$__raw_record_new__in_record_name should have $__raw_record_new__amount_of_fields fields\"
+        return \"\$invalid_argument\"
     }
 
-    require_structured_value_valid to_value value "$__to_value__new_value" || return
+    print \"\$__${__raw_record_new__set_function}__in\" | raw_string_with \"\$__raw_data_separator\" $__raw_record_new__current_field_index \"\$__${__raw_record_new__set_function}__in_value\"
+}"
 
-    __to_value__new_value_type="$(printf '%s' "$__to_value__new_value" | structured_value_type)"
-    [ "$__to_value__source_type" != "$__to_value__new_value_type" ] && {
-        error_message_format to_value "source value of Value<$__to_value__source_type> type is not compatible with Value<$__to_value__new_value_type> to assign new value to it"
-        return "$invalid_argument"
-    }
+            println
+            println
+            
+            [ "$__raw_record_new__current_field_index" -gt 0 ] &&
+                __raw_record_new__default_value="$__raw_record_new__default_value$__raw_data_separator"
 
-    __to_value__new_value_raw="$(printf '%s' "$__to_value__new_value" | structured_value_raw)"
-    __new_single_value "$__to_value__source_type" "$__to_value__souce_validator" "$__to_value__new_value_raw"
+            __raw_record_new__default_value="$__raw_record_new__default_value$__raw_record_new__value"
+
+            __raw_record_new__current_field_index=$((__raw_record_new__current_field_index + 1))
+            shift 2
+        done
+
+        __raw_record_new__new_function="${__raw_record_new__in_record_name}_new"
+        print "# Creates new $__raw_record_new__in_record_name record instance
+#
+# Signature: $__raw_record_new__new_function -> RawString
+# Returns: can be ignored
+# [public member]
+$__raw_record_new__new_function() {
+    print \"$__raw_record_new__default_value\"
+}"
+        println
+        println
+    } >> "$__global_record_file"
+}
+
+# Clear all generated records
+#
+# Signature: raw_record_clear_all -> Nothing
+# Return: can be ignored
+# [public member]
+raw_record_clear_all() {
+    print > "$__global_record_file"
+}
+
+# Import all generated records
+#
+# Signature: raw_record_import_all -> Nothing
+# Return: can be ignored
+# [public member]
+raw_record_import_all() {
+    . ./__epf_generated_records.sh
 }
