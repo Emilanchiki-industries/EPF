@@ -8,8 +8,8 @@
     exit 1
 }
 
+set -f
 readonly __epf_library_loaded_mark=true
-
 
 # Error code: successfull execution
 #
@@ -102,6 +102,11 @@ __help__configuration_placeholders_enable=true
 #
 # [internal member, use wrapper functions to manipulate it]
 __global__error_color='\e[31m'
+
+# A hint color for hints messages of library functions
+#
+# [internal member, use wrapper functions to manipulate it]
+__global__hint_color='\e[32m'
 
 # An ID color for error messages of library functions
 #
@@ -217,41 +222,6 @@ raw_string_input() {
 
     print "$__raw_string_input__buffer"
 }
-
-# Build an error message
-#
-# Signature: __error_message_format {[no-error-throw] function: RawString} {[no-error-throw] message: RawString} -> "{function} call error: {message}": RawString
-# Return: can be ignored
-# [internal member, do not call directly]
-__error_message_format() {
-    ____error_message_format__in_function="$1"
-    ____error_message_format__in_message="$2"
-
-    printf "$__global__id_color%s$__global__reset call error: $__global__error_color%s$__global__reset\n" "$____error_message_format__in_function" "$____error_message_format__in_message" >&2
-}
-
-# Build an error message
-#
-# Signature: error_message_format {function: RawString} {message: RawString} -> "{function} call error: {message}": RawString
-# Return: can be ignored
-# [public member]
-error_message_format() {
-    __error_message_format__in_function="$1"
-    __error_message_format__in_message="$2"
-
-    [ -z "$__error_message_format__in_function" ] && {
-        __error_message_format error_message_format "function $__error_message__empty_suffix"
-        return "$invalid_argument"
-    }
-
-    [ -z "$__error_message_format__in_message" ] && {
-        __error_message_format error_message_format "message $__error_message__empty_suffix"
-        return "$invalid_argument"
-    }
-
-    __error_message_format "$__error_message_format__in_function" "$__error_message_format__in_message"
-}
-
 
 # Get a piped in string length
 #
@@ -447,44 +417,28 @@ is_raw_float_value() {
 # 
 # Signature: is_short_option_value {[no-error-throw] value: RawString} -> Nothing
 # Return: $success if true or $invalid_argument otherwise
+#
+# Valid short option format: -[a-z]
 # [public member]
 is_short_option_value() {
     __is_short_option_value__in_value="$1"
 
-    __is_short_option_value__index=0
-    __is_short_option_value__last_index="$(($(print "$__is_short_option_value__in_value" | __raw_string_length) - 1))"
-
     case "$__is_short_option_value__in_value" in
-        -*)
+        -[a-z])
+            return "$success"
             ;;
         *)
             return "$invalid_argument"
             ;;
     esac
-
-    __is_short_option_value__index=$((__is_short_option_value__index + 1))
-
-    while [ "$__is_short_option_value__index" -le "$__is_short_option_value__last_index" ]; do
-        __is_short_option_value__current_character="$(print "$__is_short_option_value__in_value" | __raw_string_at "$__is_short_option_value__index")"
-
-        case "$__is_short_option_value__current_character" in
-            [A-Za-z0-9])
-                ;;
-            *)
-                return "$invalid_argument"
-                ;;
-        esac
-
-        __is_short_option_value__index=$((__is_short_option_value__index + 1))
-    done
-
-    return "$success"
 }
 
 # Check whether a value is a long option string
 # 
 # Signature: is_long_option_value {[no-error-throw] value: RawString} -> Nothing
 # Return: $success if true or $invalid_argument otherwise
+#
+# Valid long option format: --[a-z]+[0-9]*(-[a-z]+[0-9]*)*
 # [public member]
 is_long_option_value() {
     __is_long_option_value__in_value="$1"
@@ -501,27 +455,61 @@ is_long_option_value() {
     esac
 
     __is_long_option_value__index=$((__is_long_option_value__index + 2))
+    __is_long_option_value__letter_sequence_finished=false
+    __is_long_option_value__letter_sequence_count=0
+    __is_long_option_value__number_sequence_last_seen=0
 
     while [ "$__is_long_option_value__index" -le "$__is_long_option_value__last_index" ]; do
         __is_long_option_value__current_character="$(print "$__is_long_option_value__in_value" | __raw_string_at "$__is_long_option_value__index")"
 
         case "$__is_long_option_value__current_character" in
-            [A-Za-z0-9])
-                ;;
-            -)
+            [a-z])
+                [ "$__is_long_option_value__letter_sequence_finished" = true ] && return "$invalid_argument"
+
+                __is_long_option_value__letter_sequence_count=$((__is_long_option_value__letter_sequence_count + 1))
                 __is_long_option_value__index=$((__is_long_option_value__index + 1))
                 __is_long_option_value__current_character="$(print "$__is_long_option_value__in_value" | __raw_string_at "$__is_long_option_value__index")"
 
-                case "$__is_long_option_value__current_character" in
-                    [A-Za-z0-9])
-                        ;;
-                    *)
-                        return "$invalid_argument"
-                        ;;
-                esac
+                while [ "$__is_long_option_value__index" -le "$__is_long_option_value__last_index" ]; do
+                    case "$__is_long_option_value__current_character" in
+                        [a-z])
+                            ;;
+                        *)
+                            __is_long_option_value__index=$((__is_long_option_value__index - 1))
+                            __is_long_option_value__letter_sequence_finished=true
+                            break
+                            ;;
+                    esac
 
+                    __is_long_option_value__index=$((__is_long_option_value__index + 1))
+                    __is_long_option_value__current_character="$(print "$__is_long_option_value__in_value" | __raw_string_at "$__is_long_option_value__index")"
+                done
+                ;;
+            [0-9])
+                [ "$__is_long_option_value__letter_sequence_finished" = false ] && return "$invalid_argument"
+
+                [ "$__is_long_option_value__number_sequence_last_seen" = 0 ] &&
+                    __is_long_option_value__number_sequence_last_seen="$__is_long_option_value__letter_sequence_count"
                 __is_long_option_value__index=$((__is_long_option_value__index + 1))
-                continue
+                __is_long_option_value__current_character="$(print "$__is_long_option_value__in_value" | __raw_string_at "$__is_long_option_value__index")"
+
+                while [ "$__is_long_option_value__index" -le "$__is_long_option_value__last_index" ]; do
+                    case "$__is_long_option_value__current_character" in
+                        [0-9])
+                            ;;
+                        *)
+                            __is_long_option_value__index=$((__is_long_option_value__index - 1))
+                            break
+                            ;;
+                    esac
+
+                    __is_long_option_value__index=$((__is_long_option_value__index + 1))
+                    __is_long_option_value__current_character="$(print "$__is_long_option_value__in_value" | __raw_string_at "$__is_long_option_value__index")"
+                done
+                ;;
+            -)
+                [ "$__is_long_option_value__letter_sequence_finished" = false ] && return "$invalid_argument"
+                __is_long_option_value__letter_sequence_finished=false
                 ;;
             *)
                 return "$invalid_argument"
@@ -531,7 +519,11 @@ is_long_option_value() {
         __is_long_option_value__index=$((__is_long_option_value__index + 1))
     done
 
-    return "$success"
+    [ "$__is_long_option_value__number_sequence_last_seen" = 0 ] &&
+        __is_long_option_value__number_sequence_last_seen="$__is_long_option_value__letter_sequence_count"
+    
+    [ "$__is_long_option_value__letter_sequence_count" = "$__is_long_option_value__number_sequence_last_seen" ] && return "$success"
+    return "$invalid_argument"
 }
 
 # Check whether a type is a valid basic type identifier
@@ -606,7 +598,45 @@ is_alias_identifier() {
     esac
 }
 
-# Check whether a file is a regular existing one
+# Find out path of any kind of file in $PATH disregarding whether it's broken or not
+#
+# Signature: path_find_file {[no-error-throw] name: RawString} -> RawString
+# Return: $success if true or $invalid_argument otherwise
+# [public member]
+path_find_file() {
+    __path_find_file__in_entity="$1"
+
+    if [ -e "$__path_find_file__in_entity" ] || [ -h "$__path_find_file__in_entity" ]; then
+        print "$__path_find_file__in_entity"
+        return "$success"
+    fi
+    
+    case "$__path_find_file__in_entity" in
+        */*)
+            return "$invalid_argument"
+            ;;
+    esac
+
+    __path_find_file__separator="$IFS"
+    IFS=':'
+
+    for __path_find_file__directory in $PATH; do
+        [ -z "$__path_find_file__directory" ] && __path_find_file__directory="."
+        
+        __path_find_file__entry_full_path="$__path_find_file__directory/$__path_find_file__in_entity"
+
+        if [ -e "$__path_find_file__entry_full_path" ] || [ -h "$__path_find_file__entry_full_path" ]; then
+            IFS="$__path_find_file__separator"
+            print "$__path_find_file__directory/$__path_find_file__in_entity"
+            return "$success"
+        fi
+    done
+
+    IFS="$__path_find_file__separator"
+    return "$invalid_argument"
+}
+
+# Check whether a file is an existing regular one
 #
 # Signature: is_existing_file {[no-error-throw] name: RawString} -> Nothing
 # Return: $success if true or $invalid_argument otherwise
@@ -614,25 +644,59 @@ is_alias_identifier() {
 is_existing_file() {
     __is_existing_file__in_file="$1"
 
-    [ -f "$__is_existing_file__in_file" ] || return "$invalid_argument"
-    return "$success"
-}
+    __is_existing_file__path="$(path_find_file "$__is_existing_file__in_file")"
+    if [ "$?" -eq "$success" ]; then
+        if [ ! -h "$__is_existing_file__path" ] && [ -f "$__is_existing_file__path" ]; then
+            return "$success"
+        fi
 
-# Check whether a file is an executable existing one
-#
-# Signature: is_existing_executable {[no-error-throw] name: RawString} -> Nothing
-# Return: $success if true or $invalid_argument otherwise
-# [public member]
-is_existing_executable() {
-    __is_existing_executable__in_file="$1"
-
-    if is_existing_file "$__is_existing_executable__in_file" && [ -x "$__is_existing_executable__in_file" ]; then
-        return "$success"
+        return "$invalid_argument"
     fi
+    
     return "$invalid_argument"
 }
 
-# Check whether a file is an existing directory
+# Check whether a file is an existing block one
+#
+# Signature: is_existing_block_file {[no-error-throw] name: RawString} -> Nothing
+# Return: $success if true or $invalid_argument otherwise
+# [public member]
+is_existing_block_file() {
+    __is_existing_block_file__in_file="$1"
+
+    __is_existing_block_file__path="$(path_find_file "$__is_existing_block_file__in_file")"
+    if [ "$?" -eq "$success" ]; then
+        if [ ! -h "$__is_existing_block_file__path" ] && [ -b "$__is_existing_block_file__path" ]; then
+            return "$success"
+        fi
+
+        return "$invalid_argument"
+    fi
+    
+    return "$invalid_argument"
+}
+
+# Check whether a file is an existing character one
+#
+# Signature: is_existing_character_file {[no-error-throw] name: RawString} -> Nothing
+# Return: $success if true or $invalid_argument otherwise
+# [public member]
+is_existing_character_file() {
+    __is_existing_character_file__in_file="$1"
+
+    __is_existing_character_file__path="$(path_find_file "$__is_existing_character_file__in_file")"
+    if [ "$?" -eq "$success" ]; then
+        if [ ! -h "$__is_existing_character_file__path" ] && [ -c "$__is_existing_character_file__path" ]; then
+            return "$success"
+        fi
+
+        return "$invalid_argument"
+    fi
+    
+    return "$invalid_argument"
+}
+
+# Check whether a file is an existing directory one
 #
 # Signature: is_existing_directory {[no-error-throw] name: RawString} -> Nothing
 # Return: $success if true or $invalid_argument otherwise
@@ -640,9 +704,540 @@ is_existing_executable() {
 is_existing_directory() {
     __is_existing_directory__in_file="$1"
 
-    [ -d "$__is_existing_directory__in_file" ] || return "$invalid_argument"
-    return "$success"
+    __is_existing_directory__path="$(path_find_file "$__is_existing_directory__in_file")"
+    if [ "$?" -eq "$success" ]; then
+        if [ ! -h "$__is_existing_directory__path" ] && [ -d "$__is_existing_directory__path" ]; then
+            return "$success"
+        fi
+
+        return "$invalid_argument"
+    fi
+    
+    return "$invalid_argument"
 }
+
+# Check whether a file is an existing symbolik link one disregarding whether it's broken or not
+#
+# Signature: is_existing_symbolik_link_file {[no-error-throw] name: RawString} -> Nothing
+# Return: $success if true or $invalid_argument otherwise
+# [public member]
+is_existing_symbolik_link_file() {
+    __is_existing_symbolik_link_file__in_file="$1"
+
+    __is_existing_symbolik_link_file__path="$(path_find_file "$__is_existing_symbolik_link_file__in_file")"
+    if [ "$?" -eq "$success" ]; then
+        [ -h "$__is_existing_symbolik_link_file__path" ] && return "$success"
+        return "$invalid_argument"
+    fi
+    
+    return "$invalid_argument"
+}
+
+# Check whether a file is an existing fifo one
+#
+# Signature: is_existing_fifo_file {[no-error-throw] name: RawString} -> Nothing
+# Return: $success if true or $invalid_argument otherwise
+# [public member]
+is_existing_fifo_file() {
+    __is_existing_fifo_file__in_file="$1"
+
+    __is_existing_fifo_file__path="$(path_find_file "$__is_existing_fifo_file__in_file")"
+    if [ "$?" -eq "$success" ]; then
+        if [ ! -h "$__is_existing_fifo_file__path" ] && [ -p "$__is_existing_fifo_file__path" ]; then
+            return "$success"
+        fi
+
+        return "$invalid_argument"
+    fi
+    
+    return "$invalid_argument"
+}
+
+# Check whether a file is an existing socket one
+#
+# Signature: is_existing_socket_file {[no-error-throw] name: RawString} -> Nothing
+# Return: $success if true or $invalid_argument otherwise
+# [public member]
+is_existing_socket_file() {
+    __is_existing_socket_file__in_file="$1"
+
+    __is_existing_socket_file__path="$(path_find_file "$__is_existing_socket_file__in_file")"
+    if [ "$?" -eq "$success" ]; then
+        if [ ! -h "$__is_existing_socket_file__path" ] && [ -S "$__is_existing_socket_file__path" ]; then
+            return "$success"
+        fi
+
+        return "$invalid_argument"
+    fi
+    
+    return "$invalid_argument"
+}
+
+# Check whether a file is an existing not broken symbolik link
+#
+# Signature: is_existing_proper_symbolik_link_file {[no-error-throw] name: RawString} -> Nothing
+# Return: $success if true or $invalid_argument otherwise
+# [public member]
+is_existing_proper_symbolik_link_file() {
+    __is_existing_proper_symbolik_link_file__in_file="$1"
+
+    __is_existing_proper_symbolik_link_file__path="$(path_find_file "$__is_existing_proper_symbolik_link_file__in_file")"
+    if [ "$?" -eq "$success" ]; then
+        if is_existing_symbolik_link_file "$__is_existing_proper_symbolik_link_file__path" && [ -e "$__is_existing_proper_symbolik_link_file__path" ]; then
+            return "$success"
+        fi
+        
+        return "$invalid_argument"
+    fi
+    
+    return "$invalid_argument"
+}
+
+# Check whether a file is an existing symbolic link for a regular one
+#
+# Signature: is_existing_symbolic_link_for_file {[no-error-throw] name: RawString} -> Nothing
+# Return: $success if true or $invalid_argument otherwise
+# [public member]
+is_existing_symbolic_link_for_file() {
+    __is_existing_symbolic_link_for_file__in="$1"
+
+    __is_existing_symbolic_link_for_file__path="$(path_find_file "$__is_existing_symbolic_link_for_file__in")"
+    if [ "$?" -eq "$success" ]; then
+        if is_existing_symbolik_link_file "$__is_existing_symbolic_link_for_file__path" && [ -f "$__is_existing_symbolic_link_for_file__path" ]; then
+            return "$success"
+        fi
+
+        return "$invalid_argument"
+    fi
+    
+    return "$invalid_argument"
+}
+
+# Check whether a file is an existing symbolic link for a block one
+#
+# Signature: is_existing_symbolic_link_for_block_file {[no-error-throw] name: RawString} -> Nothing
+# Return: $success if true or $invalid_argument otherwise
+# [public member]
+is_existing_symbolic_link_for_block_file() {
+    __is_existing_symbolic_link_for_block_file_file__in="$1"
+
+    __is_existing_symbolic_link_for_block_file__path="$(path_find_file "$__is_existing_symbolic_link_for_block_file_file__in")"
+    if [ "$?" -eq "$success" ]; then
+        if is_existing_symbolik_link_file "$__is_existing_symbolic_link_for_block_file__path" && [ -b "$__is_existing_symbolic_link_for_block_file__path" ]; then
+            return "$success"
+        fi
+
+        return "$invalid_argument"
+    fi
+    
+    return "$invalid_argument"
+}
+
+# Check whether a file is an existing symbolic link for a character one
+#
+# Signature: is_existing_symbolic_link_for_character_file {[no-error-throw] name: RawString} -> Nothing
+# Return: $success if true or $invalid_argument otherwise
+# [public member]
+is_existing_symbolic_link_for_character_file() {
+    __is_existing_symbolic_link_for_character_file_file__in="$1"
+
+    __is_existing_symbolic_link_for_character_file__path="$(path_find_file "$__is_existing_symbolic_link_for_character_file_file__in")"
+    if [ "$?" -eq "$success" ]; then
+        if is_existing_symbolik_link_file "$__is_existing_symbolic_link_for_character_file__path" && [ -c "$__is_existing_symbolic_link_for_character_file__path" ]; then
+            return "$success"
+        fi
+
+        return "$invalid_argument"
+    fi
+    
+    return "$invalid_argument"
+}
+
+# Check whether a file is an existing symbolic link for a directory one
+#
+# Signature: is_existing_symbolic_link_for_directory {[no-error-throw] name: RawString} -> Nothing
+# Return: $success if true or $invalid_argument otherwise
+# [public member]
+is_existing_symbolic_link_for_directory() {
+    __is_existing_symbolic_link_for_directory__in="$1"
+
+    __is_existing_symbolic_link_for_directory__path="$(path_find_file "$__is_existing_symbolic_link_for_directory__in")"
+    if [ "$?" -eq "$success" ]; then
+        if is_existing_symbolik_link_file "$__is_existing_symbolic_link_for_directory__path" && [ -d "$__is_existing_symbolic_link_for_directory__path" ]; then
+            return "$success"
+        fi
+
+        return "$invalid_argument"
+    fi
+    
+    return "$invalid_argument"
+}
+
+# Check whether a file is an existing symbolic link for a fifo one
+#
+# Signature: is_existing_symbolic_link_for_fifo_file {[no-error-throw] name: RawString} -> Nothing
+# Return: $success if true or $invalid_argument otherwise
+# [public member]
+is_existing_symbolic_link_for_fifo_file() {
+    __is_existing_symbolic_link_for_fifo_file_file__in="$1"
+
+    __is_existing_symbolic_link_for_fifo_file__path="$(path_find_file "$__is_existing_symbolic_link_for_fifo_file_file__in")"
+    if [ "$?" -eq "$success" ]; then
+        if is_existing_symbolik_link_file "$__is_existing_symbolic_link_for_fifo_file__path" && [ -p "$__is_existing_symbolic_link_for_fifo_file__path" ]; then
+            return "$success"
+        fi
+
+        return "$invalid_argument"
+    fi
+    
+    return "$invalid_argument"
+}
+
+# Check whether a file is an existing symbolic link for a socket one
+#
+# Signature: is_existing_symbolic_link_for_socket_file {[no-error-throw] name: RawString} -> Nothing
+# Return: $success if true or $invalid_argument otherwise
+# [public member]
+is_existing_symbolic_link_for_socket_file() {
+    __is_existing_symbolic_link_for_socket_file_file__in="$1"
+
+    __is_existing_symbolic_link_for_socket_file__path="$(path_find_file "$__is_existing_symbolic_link_for_socket_file_file__in")"
+    if [ "$?" -eq "$success" ]; then
+        if is_existing_symbolik_link_file "$__is_existing_symbolic_link_for_socket_file__path" && [ -S "$__is_existing_symbolic_link_for_socket_file__path" ]; then
+            return "$success"
+        fi
+
+        return "$invalid_argument"
+    fi
+    
+    return "$invalid_argument"
+}
+
+# Check whether a regular file is a readable one
+#
+# Signature: is_existing_readable_file {[no-error-throw] name: RawString} -> Nothing
+# Return: $success if true or $invalid_argument otherwise
+# [public member]
+is_existing_readable_file() {
+    __is_existing_readable_file__in_file="$1"
+
+    __is_existing_readable_file__path="$(path_find_file "$__is_existing_readable_file__in_file")"
+    if [ "$?" -eq "$success" ]; then
+        if is_existing_file "$__is_existing_readable_file__path" && [ -r "$__is_existing_readable_file__path" ]; then
+            return "$success"
+        fi
+        return "$invalid_argument"
+    fi
+    return "$invalid_argument"
+}
+
+# Check whether a regular file is an writable one
+#
+# Signature: is_existing_writable_file {[no-error-throw] name: RawString} -> Nothing
+# Return: $success if true or $invalid_argument otherwise
+# [public member]
+is_existing_writable_file() {
+    __is_existing_writable_file__in_file="$1"
+
+    __is_existing_writable_file__path="$(path_find_file "$__is_existing_writable_file__in_file")"
+    if [ "$?" -eq "$success" ]; then
+        if is_existing_file "$__is_existing_writable_file__path" && [ -w "$__is_existing_writable_file__path" ]; then
+            return "$success"
+        fi
+        return "$invalid_argument"
+    fi
+    return "$invalid_argument"
+}
+
+# Check whether a regular file is an executable one
+#
+# Signature: is_existing_executable_file {[no-error-throw] name: RawString} -> Nothing
+# Return: $success if true or $invalid_argument otherwise
+# [public member]
+is_existing_executable_file() {
+    __is_existing_executable_file__in_file="$1"
+
+    __is_existing_executable_file__path="$(path_find_file "$__is_existing_executable_file__in_file")"
+    if [ "$?" -eq "$success" ]; then
+        if is_existing_file "$__is_existing_executable_file__path" && [ -x "$__is_existing_executable_file__path" ]; then
+            return "$success"
+        fi
+        return "$invalid_argument"
+    fi
+    return "$invalid_argument"
+}
+
+# Check whether a regular directory is an listable one
+#
+# Signature: is_existing_listable_directory {[no-error-throw] name: RawString} -> Nothing
+# Return: $success if true or $invalid_argument otherwise
+# [public member]
+is_existing_listable_directory() {
+    __is_existing_listable_directory__in_directory="$1"
+
+    __is_existing_listable_directory__path="$(path_find_file "$__is_existing_listable_directory__in_directory")"
+    if [ "$?" -eq "$success" ]; then
+        if is_existing_directory "$__is_existing_listable_directory__path" && [ -r "$__is_existing_listable_directory__path" ]; then
+            return "$success"
+        fi
+        return "$invalid_argument"
+    fi
+    return "$invalid_argument"
+}
+
+# Check whether a regular directory is a modifiable one
+#
+# Signature: is_existing_modifiable_directory {[no-error-throw] name: RawString} -> Nothing
+# Return: $success if true or $invalid_argument otherwise
+# [public member]
+is_existing_modifiable_directory() {
+    __is_existing_modifiable_directory__in_directory="$1"
+
+    __is_existing_modifiable_directory__path="$(path_find_file "$__is_existing_modifiable_directory__in_directory")"
+    if [ "$?" -eq "$success" ]; then
+        if is_existing_directory "$__is_existing_modifiable_directory__path" && [ -w "$__is_existing_modifiable_directory__path" ]; then
+            return "$success"
+        fi
+        return "$invalid_argument"
+    fi
+    return "$invalid_argument"
+}
+
+# Check whether a regular directory is an enterable one
+#
+# Signature: is_existing_enterable_directory {[no-error-throw] name: RawString} -> Nothing
+# Return: $success if true or $invalid_argument otherwise
+# [public member]
+is_existing_enterable_directory() {
+    __is_existing_enterable_directory__in_directory="$1"
+
+    __is_existing_enterable_directory__path="$(path_find_file "$__is_existing_enterable_directory__in_directory")"
+    if [ "$?" -eq "$success" ]; then
+        if is_existing_directory "$__is_existing_enterable_directory__path" && [ -x "$__is_existing_enterable_directory__path" ]; then
+            return "$success"
+        fi
+        return "$invalid_argument"
+    fi
+    return "$invalid_argument"
+}
+
+
+# Build an error message
+#
+# Signature: __error_message_format {[no-error-throw] function: RawString} {[no-error-throw] message: RawString} -> "{function} call error: {message}": RawString
+# Return: can be ignored
+# [internal member, do not call directly]
+__error_message_format() {
+    ____error_message_format__in_function="$1"
+    ____error_message_format__in_message="$2"
+
+    printf "$__global__id_color%s$__global__reset call error: $__global__error_color%s$__global__reset\n" "$____error_message_format__in_function" "$____error_message_format__in_message" >&2
+}
+
+# Build a hint message
+#
+# Signature: __hint_message_format {[no-error-throw] function: RawString} {[no-error-throw] message: RawString} -> "{function} call hint: {message}": RawString
+# Return: can be ignored
+# [internal member, do not call directly]
+__hint_message_format() {
+    ____hint_message_format__in_function="$1"
+    ____hint_message_format__in_message="$2"
+
+    printf "$__global__id_color%s$__global__reset call hint: $__global__hint_color%s$__global__reset\n" "$____hint_message_format__in_function" "$____hint_message_format__in_message" >&2
+}
+
+# Build a hint message regarding invalid function identifier
+#
+# Signature: __hint_function_identifier_expected_message_format {[no-error-throw] function: RawString} {[no-error-throw] argument: RawString} {[no-error-throw] value: RawString} -> "as {value} is an existing executable wrap it into function_name() { {value} $@; } to proceed": RawString
+# Return: can be ignored
+# [internal member, do not call directly]
+__hint_function_identifier_expected_message_format() {
+    ____hint_function_identifier_expected_message_format__in_function="$1"
+    ____hint_function_identifier_expected_message_format__in_argument="$2"
+    ____hint_function_identifier_expected_message_format__in_value="$3"
+
+    is_existing_executable "$____hint_function_identifier_expected_message_format__in_value" &&
+        __hint_message_format "$____hint_function_identifier_expected_message_format__in_function" "as $____hint_function_identifier_expected_message_format__in_value is an existing executable wrap it into ${____hint_function_identifier_expected_message_format__in_value}_function() { $____hint_function_identifier_expected_message_format__in_value \$@; } to proceed"
+}
+
+# Build an error message regarding invalid raw boolean value
+#
+# Signature: __error_raw_boolean_value_expected_message_format {[no-error-throw] function: RawString} {[no-error-throw] argument: RawString} {[no-error-throw] value: RawString} -> "argument {argument} which is {value} should be a valid raw boolean value: true or false": RawString
+# Return: can be ignored
+# [internal member, do not call directly]
+__error_raw_boolean_value_expected_message_format() {
+    ____error_raw_boolean_value_expected_message_format__in_function="$1"
+    ____error_raw_boolean_value_expected_message_format__in_argument="$2"
+    ____error_raw_boolean_value_expected_message_format__in_value="$3"
+
+    __error_message_format "$____error_raw_boolean_value_expected_message_format__in_function" "argument $____error_raw_boolean_value_expected_message_format__in_argument which is $____error_raw_boolean_value_expected_message_format__in_value should be a valid raw boolean value: true or false"
+}
+
+# Build an error message regarding invalid raw integer value
+#
+# Signature: __error_raw_integer_value_expected_message_format {[no-error-throw] function: RawString} {[no-error-throw] argument: RawString} {[no-error-throw] value: RawString} -> "argument {argument} which is {value} should be a valid raw integer value: [-+]?[0-9]+": RawString
+# Return: can be ignored
+# [internal member, do not call directly]
+__error_raw_integer_value_expected_message_format() {
+    ____error_raw_integer_value_expected_message_format__in_function="$1"
+    ____error_raw_integer_value_expected_message_format__in_argument="$2"
+    ____error_raw_integer_value_expected_message_format__in_value="$3"
+
+    __error_message_format "$____error_raw_integer_value_expected_message_format__in_function" "argument $____error_raw_integer_value_expected_message_format__in_argument which is $____error_raw_integer_value_expected_message_format__in_value should be a valid raw integer value: [-+]?[0-9]+"
+}
+
+# Build an error message regarding invalid raw float value
+#
+# Signature: __error_raw_float_value_expected_message_format {[no-error-throw] function: RawString} {[no-error-throw] argument: RawString} {[no-error-throw] value: RawString} -> "argument {argument} which is {value} should be a valid raw float value: [-+]?[0-9]+\.[0-9]+": RawString
+# Return: can be ignored
+# [internal member, do not call directly]
+__error_raw_float_value_expected_message_format() {
+    ____error_raw_float_value_expected_message_format__in_function="$1"
+    ____error_raw_float_value_expected_message_format__in_argument="$2"
+    ____error_raw_float_value_expected_message_format__in_value="$3"
+
+    __error_message_format "$____error_raw_float_value_expected_message_format__in_function" "argument $____error_raw_float_value_expected_message_format__in_argument which is $____error_raw_float_value_expected_message_format__in_value should be a valid raw float value: [-+]?[0-9]+\.[0-9]+"
+}
+
+# Build an error message regarding invalid short option value
+#
+# Signature: __error_short_option_expected_message_format {[no-error-throw] function: RawString} {[no-error-throw] argument: RawString} {[no-error-throw] value: RawString} -> "argument {argument} which is {value} should be a valid short option value: -[a-z]": RawString
+# Return: can be ignored
+# [internal member, do not call directly]
+__error_short_option_expected_message_format() {
+    ____error_short_option_expected_message_format__in_function="$1"
+    ____error_short_option_expected_message_format__in_argument="$2"
+    ____error_short_option_expected_message_format__in_value="$3"
+
+    __error_message_format "$____error_short_option_expected_message_format__in_function" "argument $____error_short_option_expected_message_format__in_argument which is $____error_short_option_expected_message_format__in_value should be a valid short option value: -[a-z]"
+}
+
+# Build an error message regarding invalid long option value
+#
+# Signature: __error_long_option_expected_message_format {[no-error-throw] function: RawString} {[no-error-throw] argument: RawString} {[no-error-throw] value: RawString} -> "argument {argument} which is {value} should be a valid long option value: --[a-z]+[0-9]*(-[a-z]+[0-9]*)*": RawString
+# Return: can be ignored
+# [internal member, do not call directly]
+__error_long_option_expected_message_format() {
+    ____error_long_option_expected_message_format__in_function="$1"
+    ____error_long_option_expected_message_format__in_argument="$2"
+    ____error_long_option_expected_message_format__in_value="$3"
+
+    __error_message_format "$____error_long_option_expected_message_format__in_function" "argument $____error_long_option_expected_message_format__in_argument which is $____error_long_option_expected_message_format__in_value should be a valid long option value: --[a-z]+[0-9]*(-[a-z]+[0-9]*)*"
+}
+
+# Build an error message regarding invalid basic type identifier
+#
+# Signature: __error_basic_type_identifier_expected_message_format {[no-error-throw] function: RawString} {[no-error-throw] argument: RawString} {[no-error-throw] value: RawString} -> "argument {argument} which is {value} should be a valid basic type identifier: boolean, integer, float, string, or any": RawString
+# Return: can be ignored
+# [internal member, do not call directly]
+__error_basic_type_identifier_expected_message_format() {
+    ____error_basic_type_identifier_expected_message_format__in_function="$1"
+    ____error_basic_type_identifier_expected_message_format__in_argument="$2"
+    ____error_basic_type_identifier_expected_message_format__in_value="$3"
+
+    __error_message_format "$____error_basic_type_identifier_expected_message_format__in_function" "argument $____error_basic_type_identifier_expected_message_format__in_argument which is $____error_basic_type_identifier_expected_message_format__in_value should be a valid basic type identifier: boolean, integer, float, string, or any"
+}
+
+# Build an error message regarding invalid builtin identifier
+#
+# Signature: __error_builtin_identifier_expected_message_format {[no-error-throw] function: RawString} {[no-error-throw] argument: RawString} {[no-error-throw] value: RawString} -> "argument {argument} which is {value} should be a valid builtin identifier": RawString
+# Return: can be ignored
+# [internal member, do not call directly]
+__error_builtin_identifier_expected_message_format() {
+    ____error_builtin_identifier_expected_message_format__in_function="$1"
+    ____error_builtin_identifier_expected_message_format__in_argument="$2"
+    ____error_builtin_identifier_expected_message_format__in_value="$3"
+
+    __error_message_format "$____error_builtin_identifier_expected_message_format__in_function" "argument $____error_builtin_identifier_expected_message_format__in_argument which is $____error_builtin_identifier_expected_message_format__in_value should be a valid builtin identifier"
+}
+
+# Build an error message regarding invalid function identifier
+#
+# Signature: __error_function_identifier_expected_message_format {[no-error-throw] function: RawString} {[no-error-throw] argument: RawString} {[no-error-throw] value: RawString} -> "argument {argument} which is {value} should be a valid function identifier": RawString
+# Return: can be ignored
+# [internal member, do not call directly]
+__error_function_identifier_expected_message_format() {
+    ____error_function_identifier_expected_message_format__in_function="$1"
+    ____error_function_identifier_expected_message_format__in_argument="$2"
+    ____error_function_identifier_expected_message_format__in_value="$3"
+
+    __error_message_format "$____error_function_identifier_expected_message_format__in_function" "argument $____error_function_identifier_expected_message_format__in_argument which is $____error_function_identifier_expected_message_format__in_value should be a valid function identifier"
+}
+
+# Build an error message regarding invalid alias identifier
+#
+# Signature: __error_alias_identifier_expected_message_format {[no-error-throw] alias: RawString} {[no-error-throw] argument: RawString} {[no-error-throw] value: RawString} -> "argument {argument} which is {value} should be a valid alias identifier": RawString
+# Return: can be ignored
+# [internal member, do not call directly]
+__error_alias_identifier_expected_message_format() {
+    ____error_alias_identifier_expected_message_format__in_alias="$1"
+    ____error_alias_identifier_expected_message_format__in_argument="$2"
+    ____error_alias_identifier_expected_message_format__in_value="$3"
+
+    __error_message_format "$____error_alias_identifier_expected_message_format__in_alias" "argument $____error_alias_identifier_expected_message_format__in_argument which is $____error_alias_identifier_expected_message_format__in_value should be a valid alias identifier"
+}
+
+# Build an error message regarding non-existent regular file
+#
+# Signature: __error_existing_file_expected_message_format {[no-error-throw] alias: RawString} {[no-error-throw] argument: RawString} {[no-error-throw] value: RawString} -> "argument {argument} which is {value} should be an existing regular file": RawString
+# Return: can be ignored
+# [internal member, do not call directly]
+__error_existing_file_expected_message_format() {
+    ____error_existing_file_expected_message_format__in_alias="$1"
+    ____error_existing_file_expected_message_format__in_argument="$2"
+    ____error_existing_file_expected_message_format__in_value="$3"
+
+    __error_message_format "$____error_existing_file_expected_message_format__in_alias" "argument $____error_existing_file_expected_message_format__in_argument which is $____error_existing_file_expected_message_format__in_value should be an existing regular file"
+}
+
+# Build an error message regarding non-existent executable
+#
+# Signature: __error_existing_executable_expected_message_format {[no-error-throw] alias: RawString} {[no-error-throw] argument: RawString} {[no-error-throw] value: RawString} -> "argument {argument} which is {value} should be an existing executable": RawString
+# Return: can be ignored
+# [internal member, do not call directly]
+__error_existing_executable_expected_message_format() {
+    ____error_existing_executable_expected_message_format__in_alias="$1"
+    ____error_existing_executable_expected_message_format__in_argument="$2"
+    ____error_existing_executable_expected_message_format__in_value="$3"
+
+    __error_message_format "$____error_existing_executable_expected_message_format__in_alias" "argument $____error_existing_executable_expected_message_format__in_argument which is $____error_existing_executable_expected_message_format__in_value should be an existing executable"
+}
+
+# Build an error message regarding non-existent directory
+#
+# Signature: __error_existing_directory_expected_message_format {[no-error-throw] alias: RawString} {[no-error-throw] argument: RawString} {[no-error-throw] value: RawString} -> "argument {argument} which is {value} should be an existing directory": RawString
+# Return: can be ignored
+# [internal member, do not call directly]
+__error_existing_directory_expected_message_format() {
+    ____error_existing_directory_expected_message_format__in_alias="$1"
+    ____error_existing_directory_expected_message_format__in_argument="$2"
+    ____error_existing_directory_expected_message_format__in_value="$3"
+
+    __error_message_format "$____error_existing_directory_expected_message_format__in_alias" "argument $____error_existing_directory_expected_message_format__in_argument which is $____error_existing_directory_expected_message_format__in_value should be an existing directory"
+}
+
+# Build an error message
+#
+# Signature: error_message_format {function: RawString} {message: RawString} -> "{function} call error: {message}": RawString
+# Return: can be ignored
+# [public member]
+error_message_format() {
+    __error_message_format__in_function="$1"
+    __error_message_format__in_message="$2"
+
+    is_function_identifier "$__error_message_format__in_function" || {
+        __error_function_identifier_expected_message_format error_message_format function "$__error_message_format__in_function"
+        return "$invalid_argument"
+    }
+
+    [ -z "$__error_message_format__in_message" ] && {
+        __error_message_format error_message_format "message $__error_message__empty_suffix"
+        return "$invalid_argument"
+    }
+
+    __error_message_format "$__error_message_format__in_function" "$__error_message_format__in_message"
+}
+
 
 # shellcheck disable=SC2120
 
@@ -2612,11 +3207,3 @@ to_value() {
     __to_value__new_value_raw="$(printf '%s' "$__to_value__new_value" | structured_value_raw)"
     __new_single_value "$__to_value__source_type" "$__to_value__souce_validator" "$__to_value__new_value_raw"
 }
-
-
-
-print true |
-    raw_string_prepend_if is_raw_boolean_value 'boolean: ' |
-    raw_string_prepend_if is_raw_integer_value 'integer: ' |
-    raw_string_prepend_if is_raw_float_value 'float: ' |
-    raw_string_append_new_line
