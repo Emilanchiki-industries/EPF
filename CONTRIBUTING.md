@@ -46,3 +46,9 @@ Want to speed up code typing by implementing snippets? Then here you go.
 - Snippet documentation always should be one of:
   - `{function} call`, where `{function}` is a library function
   - `{construct} usage`, where `{construct}` is library special syntax
+
+## Support in other editors
+
+We don't officially support other editors either actively or none at all. All our edits regarding tooling are Visual Studio Code-first. If you are a contributor who prefers other editors you always can add that editor configuration to this repository to let you and other program quicker using editor of your preference. And it's completely your responsibility to provide valid edits.
+
+However, we might expose Visual Studio Code configurations to other editors via custom scripts not targetting specific editor. For instance, we may implement a script which does the same thing effectively what Dryer Linter does but outputs in a simple parsable output which can be injected into Vim/Emacs to the same diagnostics we have in Visual Studio Code with extensions installed.
