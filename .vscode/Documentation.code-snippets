@@ -1,0 +1,74 @@
+{
+	"documentation": {
+		"scope": "shellscript",
+		"prefix": "documentation",
+		"body": [
+			"# ${1:description}",
+			"# ",
+			"# Signature: ${2:parameters} -> ${3|RawBoolean,RawInteger,RawFloat,FawString|}",
+			"# Return: \\$success if true or \\$invalid_argument otherwise",
+			"# [${1|public member,internal member,internal member\\, use wrapper functions to manipulate it|}]"
+		],
+		"description": "Insert function signature"
+	},
+	"rawboolean": {
+		"scope": "shellscript",
+		"prefix": "rawboolean",
+		"body": [
+			"RawBoolean"
+		],
+		"description": "Insert RawBoolean type identifier"
+	},
+	"rawinteger": {
+		"scope": "shellscript",
+		"prefix": "rawinteger",
+		"body": [
+			"RawInteger"
+		],
+		"description": "Insert RawInteger type identifier"
+	},
+	"rawfloat": {
+		"scope": "shellscript",
+		"prefix": "rawfloat",
+		"body": [
+			"RawFloat"
+		],
+		"description": "Insert RawFloat type identifier"
+	},
+	"rawstring": {
+		"scope": "shellscript",
+		"prefix": "rawstring",
+		"body": [
+			"RawString"
+		],
+		"description": "Insert RawString type identifier"
+	},
+	"no-throw-error": {
+		"scope": "shellscript",
+		"prefix": "no-throw-error",
+		"body": [
+			"[no-throw-error]"
+		],
+		"description": "Insert [no-throw-error] parameter annotation"
+	},
+	"input": {
+		"scope": "shellscript",
+		"prefix": "input",
+		"body": [
+			"{[no-error-throw] input: RawString}"
+		],
+		"description": "Insert pipeline input definition"
+	},
+	"function": {
+		"scope": "shellscript",
+		"prefix": "function",
+		"body": [
+			"${1:function}() {",
+			"  __$1__in=\"\\$(raw_string_input)\"",
+			"  ",
+			"  $0",
+			"}"
+		],
+		"description": "Insert pipeline function definition"
+	}
+}
