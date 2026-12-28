@@ -109,3 +109,5 @@ Yes, we clearly understand that writting everything in one file makes it harder 
 To make it easier to develop this framework and in general write EPF-framework conformant programs we added documentation coloring via [Highlight](https://marketplace.visualstudio.com/items?itemName=fabiospampinato.vscode-highlight) extension and Regex-based linting via [Dryer Lint](https://marketplace.visualstudio.com/items?itemName=pwintz.dryer-lint). Currently we don't have a full-fledged library-focused LSP to catch all errors but we provide some niceties to simplify development.
 
 ![Linting](./Linting.png)
+
+> When installing Dryer Lint switch to pre-release version which we use.
