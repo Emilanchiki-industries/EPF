@@ -91,5 +91,162 @@
         "rangeBehavior": 3
     },
     "highlight.regexFlags": "mg",
-    "highlight.enabled": true
+    "highlight.enabled": true,
+    "dryerLint.ruleSets": [
+        {
+            "name": "EPF documentation formatting",
+            "language": [
+                "shellscript"
+            ],
+            "rules": [
+                {
+                    "name": "Too many spaces before comment symbol",
+                    "pattern": "^\\s+#(?=\\s*\\w+\\b\\s*:)",
+                    "message": "Remove extra spaces before comment symbol",
+                    "fix": "#",
+                    "severity": "Warning"
+                },
+                {
+                    "name": "Too many spaces in documentation",
+                    "pattern": "(?<=^\\s*#\\s*\\w+\\b\\s*:.*)\\s{2,}",
+                    "message": "Remove extra spaces in documentation",
+                    "fix": " ",
+                    "severity": "Warning"
+                },
+                {
+                    "name": "No spaces before documentation keyword",
+                    "pattern": "^(\\s*#)(?=\\w+\\b\\s*:)",
+                    "message": "Add space before documentation keyword",
+                    "fix": "$1 ",
+                    "severity": "Warning"
+                },
+                {
+                    "name": "Too many spaces before documentation keyword",
+                    "pattern": "^(\\s*#)\\s{2,}(?=\\w+\\b\\s*:)",
+                    "message": "Remove extra spaces before documentation keyword",
+                    "fix": "$1 ",
+                    "severity": "Warning"
+                },
+                {
+                    "name": "Too many spaces after documentation keyword",
+                    "pattern": "(?<=^\\s*#\\s*\\w+\\b\\s*)\\s+(:)",
+                    "message": "Remove extra spaces after documentation keyword",
+                    "fix": "$1",
+                    "severity": "Warning"
+                },
+                {
+                    "name": "No spaces before parameter placeholder",
+                    "pattern": "(?<=^\\s*#\\s*Signature\\b.*\\S+)(\\{)",
+                    "message": "Add space before parameter placeholder",
+                    "fix": " $1",
+                    "severity": "Warning"
+                },
+                {
+                    "name": "Too many spaces before parameter placeholder",
+                    "pattern": "(?<=^\\s*#\\s*Signature\\b.*)\\s{2,}(\\{)",
+                    "message": "Remove extra spaces before parameter placeholder",
+                    "fix": " $1",
+                    "severity": "Warning"
+                },
+                {
+                    "name": "No spaces after parameter placeholder",
+                    "pattern": "(?<=^\\s*#\\s*Signature\\b.*)(\\})(?=\\S)",
+                    "message": "Add space after parameter placeholder",
+                    "fix": "$1 ",
+                    "severity": "Warning"
+                },
+                {
+                    "name": "Too many spaces after parameter placeholder",
+                    "pattern": "(?<=^\\s*#\\s*Signature\\b.*)(\\})\\s{2,}",
+                    "message": "Remove extra spaces after parameter placeholder",
+                    "fix": "$1 ",
+                    "severity": "Warning"
+                },
+                {
+                    "name": "Too many spaces before parameter annotation",
+                    "pattern": "(?<=^\\s*#\\s*Signature\\b.*\\{)\\s+(\\[)",
+                    "message": "Remove extra spaces before parameter annotation",
+                    "fix": "$1",
+                    "severity": "Warning"
+                },
+                {
+                    "name": "No spaces after parameter annotation",
+                    "pattern": "(?<=^\\s*#\\s*Signature\\b.*\\{\\[[^\\]]+)(\\])(?=\\S)",
+                    "message": "Add space after parameter annotation",
+                    "fix": "$1 ",
+                    "severity": "Warning"
+                },
+                {
+                    "name": "Too many spaces after parameter annotation",
+                    "pattern": "(?<=^\\s*#\\s*Signature\\b.*\\{\\[[^\\]]+)(\\])\\s{2,}",
+                    "message": "Remove extra spaces after parameter annotation",
+                    "fix": "$1 ",
+                    "severity": "Warning"
+                },
+                {
+                    "name": "Too many spaces before parameter name",
+                    "pattern": "(?<=^\\s*#\\s*Signature\\b.*\\{)\\s+(?=\\w+)",
+                    "message": "Remove extra spaces before parameter name",
+                    "fix": "$1",
+                    "severity": "Warning"
+                },
+                {
+                    "name": "Too many spaces after parameter name",
+                    "pattern": "(?<=^\\s*#\\s*Signature\\b.*\\{\\s*(?:\\[[^\\]]+\\]\\s+)?\\w+)\\s+",
+                    "message": "Remove extra spaces after parameter name",
+                    "fix": "$1",
+                    "severity": "Warning"
+                },
+                {
+                    "name": "No spaces after parameter name and type delimiter",
+                    "pattern": "(?<=^\\s*#\\s*Signature\\b.*\\{\\s*(?:\\[[^\\]]+\\]\\s+)?\\w+\\s*)(:)(?=\\S+)",
+                    "message": "Add space after parameter name and type delimiter",
+                    "fix": "$1 ",
+                    "severity": "Warning"
+                },
+                {
+                    "name": "Too many spaces after parameter name and type delimiter",
+                    "pattern": "(?<=^\\s*#\\s*Signature\\b.*\\{\\s*(?:\\[[^\\]]+\\]\\s+)?\\w+\\s*)(:)\\s{2,}",
+                    "message": "Remove extra spaces after parameter name and type delimiter",
+                    "fix": "$1 ",
+                    "severity": "Warning"
+                },
+                {
+                    "name": "Too many spaces after parameter type",
+                    "pattern": "(?<=^\\s*#\\s*Signature\\b.*\\{\\s*(?:\\[[^\\]]+\\]\\s+)?\\w+\\s*:\\s*\\w+)\\s+",
+                    "message": "Remove extra spaces after parameter type",
+                    "fix": "$1",
+                    "severity": "Warning"
+                },
+                {
+                    "name": "No spaces before parameters and result type delimiter",
+                    "pattern": "(?<=^\\s*#\\s*Signature\\b.*\\S)(->)",
+                    "message": "Add space before parameters and result type delimiter",
+                    "fix": " $1",
+                    "severity": "Warning"
+                },
+                {
+                    "name": "Too many spaces before parameters and result type delimiter",
+                    "pattern": "(?<=^\\s*#\\s*Signature\\b.*\\S)\\s{2,}(->)",
+                    "message": "Remove extra spaces before parameters and result type delimiter",
+                    "fix": " $1",
+                    "severity": "Warning"
+                },
+                {
+                    "name": "No spaces after parameters and result type delimiter",
+                    "pattern": "(?<=^\\s*#\\s*Signature\\b.*)(->)(?=\\S)",
+                    "message": "Add space after parameters and result type delimiter",
+                    "fix": "$1 ",
+                    "severity": "Warning"
+                },
+                {
+                    "name": "Too many spaces after parameters and result type delimiter",
+                    "pattern": "(?<=^\\s*#\\s*Signature\\b.*)(->)\\s{2,}",
+                    "message": "Remove extra spaces after parameters and result type delimiter",
+                    "fix": "$1 ",
+                    "severity": "Warning"
+                },
+            ]
+        }
+    ]
 }
