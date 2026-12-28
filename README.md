@@ -1,5 +1,7 @@
 # Description
 
+> **for contributors**: [rules](./CONTRIBUTING.md)
+
 **E**milanchiki **P**osix **F**ramework - is a framework designed to simple and quicker write POSIX scripts while still having access to underlying lightweight shell syntax.
 
 > Name was originated from joining my one Emily and Lana (my girlfriend's name).
