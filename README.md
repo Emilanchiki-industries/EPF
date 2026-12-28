@@ -103,3 +103,9 @@ Yes, we clearly understand that writting everything in one file makes it harder 
 - **epf-typed.sh**: the typed part of framework where inputs are always validated before modifying existing values
 - **epf-color.sh**: color manipulation related part of framework where fluent API is designed on top of `epf-typed.sh` to permit easy color manipulations
 - and much more
+
+## Linting
+
+To make it easier to develop this framework and in general write EPF-framework conformant programs we added documentation coloring via [Highlight](https://marketplace.visualstudio.com/items?itemName=fabiospampinato.vscode-highlight) extension and Regex-based linting via [Dryer Lint](https://marketplace.visualstudio.com/items?itemName=pwintz.dryer-lint). Currently we don't have a full-fledged library-focused LSP to catch all errors but we provide some niceties to simplify development.
+
+![Linting](./Linting.png)
