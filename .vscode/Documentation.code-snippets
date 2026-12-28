@@ -70,5 +70,13 @@
 			"}"
 		],
 		"description": "Insert pipeline function definition"
+	},
+	"raw_record_new": {
+		"scope": "shellscript",
+		"prefix": "raw_record_new",
+		"body": [
+			"raw_record_new ${1:name} ${2:fields}"
+		],
+		"description": "Insert raw record definition"
 	}
 }
