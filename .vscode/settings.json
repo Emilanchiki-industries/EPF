@@ -7,6 +7,10 @@
         {
             "scope": "framework",
             "description": "Framework code related thing"
+        },
+        {
+            "scope": "tooling",
+            "description": "Tools related change"
         }
     ],
     "highlight.regexes": {
