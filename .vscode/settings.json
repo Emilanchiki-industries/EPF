@@ -249,7 +249,7 @@
             ]
         },
         {
-            "name": "Batch files",
+            "name": "set command in batch files",
             "language": [
                 "bat"
             ],
@@ -366,6 +366,49 @@
                     "fix": "/P",
                     "severity": "Warning"
                 },
+            ]
+        },
+        {
+            "name": "label command in batch files",
+            "language": [
+                "bat"
+            ],
+            "rules": [
+                {
+                    "name": "Leading spaces before a label name (reason: enhancing formatting)",
+                    "pattern": "(?<=^ *:) +",
+                    "message": "Remove leading spaces before a label name",
+                    "fix": "",
+                    "severity": "Warning"
+                },
+                {
+                    "name": "Trailing spaces after a label name (reason: enhancing formatting)",
+                    "pattern": "(?<=^ *:(?: *\\w+)+) +$",
+                    "message": "Trailing spaces after a label name",
+                    "fix": "",
+                    "severity": "Warning"
+                },
+                {
+                    "name": "Embedded spaces between a term before the last one in a label name (reason: getting rid of bugs connected to the fact that only characters before the first space are counted as a label name)",
+                    "pattern": "(?<=^ *:)(( *\\w+)+) +(\\w+ *)$",
+                    "message": "Remove embedded spaces from a label name",
+                    "fix": "$1$3",
+                    "severity": "Error"
+                },
+                {
+                    "name": "Leading digits in a label name (reason: keep label names and variable names under similar naming convention)",
+                    "pattern": "(?<=^ *: *)\\d+",
+                    "message": "Remove leading digits from a label name",
+                    "fix": "",
+                    "severity": "Warning"
+                },
+                {
+                    "name": "No label name provided",
+                    "pattern": "^( *:) *$",
+                    "message": "Add a label name",
+                    "fix": "$1label",
+                    "severity": "Warning"
+                }
             ]
         }
     ]
