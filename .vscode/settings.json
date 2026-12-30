@@ -255,59 +255,73 @@
             ],
             "rules": [
                 {
-                    "name": "Too many spaces before variable name, prefix or an option (doesn't harm code execution but reduces readability)",
+                    "name": "Too many spaces before variable name, prefix or an option (reason: enhancing formatting)",
                     "pattern": "(?<=^ *set) {2,}",
                     "message": "Remove extra spaces before variable name, prefix or an option ",
                     "fix": " ",
                     "severity": "Warning"
                 },
                 {
-                    "name": "Too many spaces after an option",
+                    "name": "Too many spaces after an option (reason: enhancing formatting)",
                     "pattern": "(?<=^ *set +)(/\\w+) {2,}",
                     "message": "Remove extra spaces after an option",
                     "fix": "$1 ",
                     "severity": "Warning"
                 },
                 {
-                    "name": "Leading spaces at the beginning of a variable name (makes variable to have unexpected name with spaces in it)",
-                    "pattern": "(?<=^ *set +(/\\w+ +)?\"?) +([^=]+)(?==)",
+                    "name": "Leading spaces at the beginning of a variable name (reason: getting rid of bugs connected to the fact that variable name has spaces inside)",
+                    "pattern": "(?<=^ *set +(/\\w+ +)?\") +([^=]+)(?==)",
                     "message": "Remove leading spaces from a variable name",
                     "fix": "$2",
                     "severity": "Error"
                 },
                 {
-                    "name": "Trailing spaces at the end of a variable name (makes variable to have unexpected name with spaces in it)",
+                    "name": "Trailing spaces at the end of a variable name (reason: getting rid of bugs connected to the fact that variable name has spaces inside)",
                     "pattern": "(?<=^ *set +(/\\w+ +)?)(\"? *(\\w+ +)*)(\\w+) +(?==)",
                     "message": "Remove trailing spaces from a variable name",
                     "fix": "$2$4",
                     "severity": "Error"
                 },
                 {
-                    "name": "Unexpected spaces between a term before the last one in a variable name (makes variable to have unexpected name with spaces in it)",
-                    "pattern": "(?<=^ *set +(/\\w+ +)?)(\"? *(\\w+ +)*)(\\w+) +(\\w+)(?==)",
-                    "message": "Remove unexpected spaces from a variable name",
+                    "name": "Embedded spaces between a term before the last one in a variable name (reason: getting rid of bugs connected to the fact that variable name has spaces inside)",
+                    "pattern": "(?<=^ *set +(/\\w+ +)?)(\"? *(\\w+ +)*)(\\w+) +(\\w+ *)(?==)",
+                    "message": "Remove embedded spaces from a variable name",
                     "fix": "$2$4$5",
                     "severity": "Error"
                 },
                 {
-                    "name": "Trailing spaces in a variable value (makes variable to have unexpected trailing spaces which are hard to notice)",
+                    "name": "Trailing spaces in a variable value (reason: getting rid of bugs connected to the fact that variable name has spaces inside)",
                     "pattern": "(?<=^ *set[^=]+=)(( *\\w+)+) +$",
                     "message": "Remove trailing spaces from a variable value",
                     "fix": "$1",
                     "severity": "Error"
                 },
                 {
-                    "name": "Trailing spaces in a variable value (makes variable to have unexpected trailing spaces which are hard to notice)",
+                    "name": "Trailing spaces in a variable value (reason: getting rid of bugs connected to the fact that variable value has invisible spaces inside)",
                     "pattern": "(?<=^ *set +(/\\w+ +)?)((\\w+ *)*=( *\\w+)+) +$",
                     "message": "Remove trailing spaces from a variable value and quote a variable assignment expression",
                     "fix": "\"$2\"",
                     "severity": "Error"
                 },
                 {
-                    "name": "Trailing spaces in a variable value (makes variable to have unexpected trailing spaces which are hard to notice)",
+                    "name": "Trailing spaces in a variable value (reason: getting rid of bugs connected to the fact that variable value has invisible spaces inside)",
                     "pattern": "(?<=^ *set +(/\\w+ +)?)((\\w+ *)*=( *\\w+)+ +)$",
                     "message": "Quote a variable assignment expression",
                     "fix": "\"$2\"",
+                    "severity": "Error"
+                },
+                {
+                    "name": "Broken quoting in a variable value assignment",
+                    "pattern": "(?<=^ *set +(/\\w+ +)?\")( *((\\w+ *)*=( *\\w+)+ +))$",
+                    "message": "Add closing quote a variable assignment expression",
+                    "fix": "$2\"",
+                    "severity": "Error"
+                },
+                {
+                    "name": "Leading digits in a variable name (reason: getting rid of bugs connected to the fact variables starting with digits can be confused with parameters like %1)",
+                    "pattern": "(?<=^ *set +(/\\w+ +)?\"?)( *)\\d+([^=]+)(?==)",
+                    "message": "Remove leading digits in a variable name",
+                    "fix": "$2$3",
                     "severity": "Error"
                 },
                 {
@@ -332,14 +346,14 @@
                     "severity": "Error"
                 },
                 {
-                    "name": "Unexpected case of a command option",
+                    "name": "Unexpected case of a command option (reason: standardise option usage)",
                     "pattern": "(?<=^ *set +)(/a)",
                     "message": "Uppercase a command option",
                     "fix": "/A",
                     "severity": "Warning"
                 },
                 {
-                    "name": "Unexpected case of a command option",
+                    "name": "Unexpected case of a command option (reason: standardise option usage)",
                     "pattern": "(?<=^ *set +)(/p)",
                     "message": "Uppercase a command option",
                     "fix": "/P",
