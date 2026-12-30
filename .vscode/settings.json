@@ -247,6 +247,105 @@
                     "severity": "Warning"
                 },
             ]
+        },
+        {
+            "name": "Batch files",
+            "language": [
+                "bat"
+            ],
+            "rules": [
+                {
+                    "name": "Too many spaces before variable name, prefix or an option (doesn't harm code execution but reduces readability)",
+                    "pattern": "(?<=^ *set) {2,}",
+                    "message": "Remove extra spaces before variable name, prefix or an option ",
+                    "fix": " ",
+                    "severity": "Warning"
+                },
+                {
+                    "name": "Too many spaces after an option",
+                    "pattern": "(?<=^ *set +)(/\\w+) {2,}",
+                    "message": "Remove extra spaces after an option",
+                    "fix": "$1 ",
+                    "severity": "Warning"
+                },
+                {
+                    "name": "Leading spaces at the beginning of a variable name (makes variable to have unexpected name with spaces in it)",
+                    "pattern": "(?<=^ *set +(/\\w+ +)?\"?) +([^=]+)(?==)",
+                    "message": "Remove leading spaces from a variable name",
+                    "fix": "$2",
+                    "severity": "Error"
+                },
+                {
+                    "name": "Trailing spaces at the end of a variable name (makes variable to have unexpected name with spaces in it)",
+                    "pattern": "(?<=^ *set +(/\\w+ +)?)(\"? *(\\w+ +)*)(\\w+) +(?==)",
+                    "message": "Remove trailing spaces from a variable name",
+                    "fix": "$2$4",
+                    "severity": "Error"
+                },
+                {
+                    "name": "Unexpected spaces between a term before the last one in a variable name (makes variable to have unexpected name with spaces in it)",
+                    "pattern": "(?<=^ *set +(/\\w+ +)?)(\"? *(\\w+ +)*)(\\w+) +(\\w+)(?==)",
+                    "message": "Remove unexpected spaces from a variable name",
+                    "fix": "$2$4$5",
+                    "severity": "Error"
+                },
+                {
+                    "name": "Trailing spaces in a variable value (makes variable to have unexpected trailing spaces which are hard to notice)",
+                    "pattern": "(?<=^ *set[^=]+=)(( *\\w+)+) +$",
+                    "message": "Remove trailing spaces from a variable value",
+                    "fix": "$1",
+                    "severity": "Error"
+                },
+                {
+                    "name": "Trailing spaces in a variable value (makes variable to have unexpected trailing spaces which are hard to notice)",
+                    "pattern": "(?<=^ *set +(/\\w+ +)?)((\\w+ *)*=( *\\w+)+) +$",
+                    "message": "Remove trailing spaces from a variable value and quote a variable assignment expression",
+                    "fix": "\"$2\"",
+                    "severity": "Error"
+                },
+                {
+                    "name": "Trailing spaces in a variable value (makes variable to have unexpected trailing spaces which are hard to notice)",
+                    "pattern": "(?<=^ *set +(/\\w+ +)?)((\\w+ *)*=( *\\w+)+ +)$",
+                    "message": "Quote a variable assignment expression",
+                    "fix": "\"$2\"",
+                    "severity": "Error"
+                },
+                {
+                    "name": "Unknown command option",
+                    "pattern": "(?<=^ *set +)/(?![AaPp]\\b)\\w+",
+                    "message": "Remove unknown option",
+                    "fix": "",
+                    "severity": "Error"
+                },
+                {
+                    "name": "Unknown command option",
+                    "pattern": "(?<=^ *set +)/(?![AaPp]\\b)\\w+",
+                    "message": "Replace command option with /A enabling arithmetic interpretation",
+                    "fix": "/A",
+                    "severity": "Error"
+                },
+                {
+                    "name": "Unknown command option",
+                    "pattern": "(?<=^ *set +)/(?![AaPp]\\b)\\w+",
+                    "message": "Replace command option with /P enabling user input",
+                    "fix": "/P",
+                    "severity": "Error"
+                },
+                {
+                    "name": "Unexpected case of a command option",
+                    "pattern": "(?<=^ *set +)(/a)",
+                    "message": "Uppercase a command option",
+                    "fix": "/A",
+                    "severity": "Warning"
+                },
+                {
+                    "name": "Unexpected case of a command option",
+                    "pattern": "(?<=^ *set +)(/p)",
+                    "message": "Uppercase a command option",
+                    "fix": "/P",
+                    "severity": "Warning"
+                },
+            ]
         }
     ]
 }
