@@ -453,6 +453,63 @@
                     "severity": "Error"
                 }
             ]
+        },
+        {
+            "name": "setlocal command in batch files",
+            "language": [
+                "bat"
+            ],
+            "rules": [
+                {
+                    "name": "Leading spaces before a subcommand name (reason: enhancing formatting)",
+                    "pattern": "(?<=^ *setlocal) {2,}",
+                    "message": "Remove leading spaces before a subcommand name",
+                    "fix": " ",
+                    "severity": "Warning"
+                },
+                {
+                    "name": "Trailing spaces after a subcommand name (reason: enhancing formatting)",
+                    "pattern": "(?<=^ *setlocal(?: +\\w+)+) +$",
+                    "message": "Trailing spaces after a subcommand name",
+                    "fix": "",
+                    "severity": "Warning"
+                },
+                {
+                    "name": "Embedded spaces in a subcommand name (reason: without applying this fix subcommand won't be recorgnized)",
+                    "pattern": "(?<=^ *setlocal +)(( *\\w+)+) +(\\w+)(?= *)$",
+                    "message": "Remove embedded spaces in a subcommand name",
+                    "fix": "$1$3",
+                    "severity": "Error"
+                },
+                {
+                    "name": "Unknown subcommand name",
+                    "pattern": "(?<=^ *setlocal +)(?!(enable|disable)(delayedexpansion|extensions)\\b)\\w+",
+                    "message": "Convert subcommand to enabledelayedexpansion to make variables expanded at runtime",
+                    "fix": "enabledelayedexpansion",
+                    "severity": "Error"
+                },
+                {
+                    "name": "Unknown subcommand name",
+                    "pattern": "(?<=^ *setlocal +)(?!(enable|disable)(delayedexpansion|extensions)\\b)\\w+",
+                    "message": "Convert subcommand to disabledelayedexpansion to make variables expanded at parse time",
+                    "fix": "disabledelayedexpansion",
+                    "severity": "Error"
+                },
+                {
+                    "name": "Unknown subcommand name",
+                    "pattern": "(?<=^ *setlocal +)(?!(enable|disable)(delayedexpansion|extensions)\\b)\\w+",
+                    "message": "Convert subcommand to enableextensions to enable additional features",
+                    "fix": "enableextensions",
+                    "severity": "Error"
+                },
+                {
+                    "name": "Unknown subcommand name",
+                    "pattern": "(?<=^ *setlocal +)(?!(enable|disable)(delayedexpansion|extensions)\\b)\\w+",
+                    "message": "Convert subcommand to disableextensions to enable additional features",
+                    "fix": "disableextensions",
+                    "severity": "Error"
+                },
+            ]
         }
     ]
 }
